@@ -1,0 +1,5 @@
+# Specter scope file — one in-scope entry per line. '#' starts a comment.
+# Only hosts/ranges listed here (or RFC1918 when no scope is given) are scanned.
+192.168.56.0/24      # VirtualBox host-only lab network
+10.10.10.5           # single lab host
+metasploitable.local # hostname (resolved at scan time)

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpecterX — Assessment Report</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2430; --border:#30363d;
+    --text:#e6edf3; --muted:#8b949e;
+    --critical:#ff4d4f; --high:#ff7a45; --medium:#faad14; --low:#40a9ff; --info:#8b949e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 80px}
+  header{border-bottom:1px solid var(--border);padding-bottom:20px;margin-bottom:28px}
+  h1{margin:0;font-size:30px;letter-spacing:.5px}
+  h1 span{color:var(--critical)}
+  .sub{color:var(--muted);font-size:14px;margin-top:6px}
+  .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:24px 0}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+        padding:16px;text-align:center}
+  .card .n{font-size:30px;font-weight:700}
+  .card .l{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .card.critical .n{color:var(--critical)} .card.high .n{color:var(--high)}
+  .card.medium .n{color:var(--medium)} .card.low .n{color:var(--low)}
+  .card.info .n{color:var(--info)}
+  section{margin-top:36px}
+  h2{font-size:20px;border-left:3px solid var(--critical);padding-left:10px}
+  .host{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+        padding:16px 18px;margin-bottom:16px}
+  .ports{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .port{background:var(--panel2);border:1px solid var(--border);border-radius:6px;
+        padding:2px 8px;font-size:12px;font-family:ui-monospace,monospace}
+  .finding{background:var(--panel);border:1px solid var(--border);border-left-width:4px;
+           border-radius:8px;padding:14px 16px;margin-bottom:12px}
+  .finding.critical{border-left-color:var(--critical)}
+  .finding.high{border-left-color:var(--high)}
+  .finding.medium{border-left-color:var(--medium)}
+  .finding.low{border-left-color:var(--low)}
+  .finding.info{border-left-color:var(--info)}
+  .ftitle{font-weight:600;font-size:15px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;text-transform:uppercase;
+         letter-spacing:.5px;font-weight:600}
+  .badge.critical{background:rgba(255,77,79,.15);color:var(--critical)}
+  .badge.high{background:rgba(255,122,69,.15);color:var(--high)}
+  .badge.medium{background:rgba(250,173,20,.15);color:var(--medium)}
+  .badge.low{background:rgba(64,169,255,.15);color:var(--low)}
+  .badge.info{background:rgba(139,148,158,.15);color:var(--info)}
+  .badge.meta{background:var(--panel2);color:var(--muted)}
+  .finding p{margin:6px 0;font-size:14px}
+  .finding .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  pre{background:#010409;border:1px solid var(--border);border-radius:6px;padding:10px;
+      overflow:auto;font-size:12.5px;color:#9ad1ff;margin:4px 0}
+  a{color:var(--low)}
+  .hint{font-family:ui-monospace,monospace;font-size:12.5px;color:#7ee787}
+  footer{margin-top:60px;color:var(--muted);font-size:12px;text-align:center;
+         border-top:1px solid var(--border);padding-top:20px}
+  .notice{background:rgba(250,173,20,.08);border:1px solid var(--medium);border-radius:8px;
+          padding:10px 14px;font-size:13px;color:var(--medium);margin-top:16px}
+  .exec{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center;
+        background:var(--panel);border:1px solid var(--border);border-radius:12px;
+        padding:22px;margin-top:24px}
+  .gauge{position:relative;width:170px;height:170px;margin:auto}
+  .gauge .score{position:absolute;inset:0;display:flex;flex-direction:column;
+                align-items:center;justify-content:center}
+  .gauge .score b{font-size:40px;line-height:1}
+  .gauge .score span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .sevbar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:10px 0 4px}
+  .sevbar i{display:block;height:100%}
+  .exec h3{margin:0 0 4px;font-size:16px}
+  .exploited-sec .finding{border-left-color:var(--critical);background:rgba(255,77,79,.05)}
+  .badge.exploited{background:var(--critical);color:#fff}
+  .proof{background:#001b0e;border:1px solid #1a7f4b;border-radius:6px;padding:10px;
+         color:#7ee787;font-family:ui-monospace,monospace;font-size:12.5px;white-space:pre-wrap;margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SPE<span>C</span>TER · Security Assessment Report</h1>
+    <div class="sub">Scope: {{ scope }} &nbsp;·&nbsp; Generated: {{ generated }}
+      &nbsp;·&nbsp; {{ total }} findings across {{ hosts|length }} host(s)</div>
+  </header>
+
+  <div class="cards">
+    {% for name,key in [('Critical','critical'),('High','high'),('Medium','medium'),('Low','low'),('Info','info')] %}
+    <div class="card {{ key }}">
+      <div class="n">{{ stats.get(name,0) }}</div>
+      <div class="l">{{ name }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if diff.new or diff.fixed %}
+  <div class="notice">Change since previous run: {{ diff.fixed|length }} fixed,
+    {{ diff.new|length }} new finding(s).</div>
+  {% endif %}
+
+  {% set rcol = '#ff4d4f' if risk_label in ['Critical','High'] else ('#faad14' if risk_label=='Medium' else '#52c41a') %}
+  {% set circ = 2 * 3.14159 * 70 %}
+  <div class="exec">
+    <div class="gauge">
+      <svg width="170" height="170" viewBox="0 0 170 170">
+        <circle cx="85" cy="85" r="70" fill="none" stroke="#30363d" stroke-width="14"/>
+        <circle cx="85" cy="85" r="70" fill="none" stroke="{{ rcol }}" stroke-width="14"
+          stroke-linecap="round" transform="rotate(-90 85 85)"
+          stroke-dasharray="{{ circ }}"
+          stroke-dashoffset="{{ circ * (1 - risk_score/100) }}"/>
+      </svg>
+      <div class="score"><b style="color:{{ rcol }}">{{ risk_score }}</b><span>{{ risk_label }} risk</span></div>
+    </div>
+    <div>
+      <h3>Executive summary</h3>
+      <p style="color:var(--muted);font-size:14px;margin:4px 0 10px">
+        Across {{ hosts|length }} host(s), SpecterX identified <b>{{ total }}</b> findings
+        — including <b style="color:var(--critical)">{{ stats.get('Critical',0) }} critical</b>
+        and <b style="color:var(--high)">{{ stats.get('High',0) }} high</b> severity issues.
+        {% if exploited %}<b style="color:var(--critical)">{{ exploited|length }} were actively exploited</b> with proof of access.{% endif %}
+      </p>
+      {% set tot = (total if total>0 else 1) %}
+      <div class="sevbar">
+        <i style="width:{{ stats.get('Critical',0)/tot*100 }}%;background:var(--critical)"></i>
+        <i style="width:{{ stats.get('High',0)/tot*100 }}%;background:var(--high)"></i>
+        <i style="width:{{ stats.get('Medium',0)/tot*100 }}%;background:var(--medium)"></i>
+        <i style="width:{{ stats.get('Low',0)/tot*100 }}%;background:var(--low)"></i>
+        <i style="width:{{ stats.get('Info',0)/tot*100 }}%;background:var(--info)"></i>
+      </div>
+      <div style="font-size:12px;color:var(--muted)">Severity distribution</div>
+    </div>
+  </div>
+
+  {% if exploited %}
+  <section class="exploited-sec">
+    <h2 style="border-left-color:var(--critical)">⚡ Exploitation — Proven Access</h2>
+    {% for f in exploited %}
+    <div class="finding critical">
+      <div class="ftitle">{{ f.title }}</div>
+      <div class="badges">
+        <span class="badge exploited">EXPLOITED</span>
+        <span class="badge critical">{{ f.severity.label }}</span>
+        {% if f.port %}<span class="badge meta">{{ f.target }}:{{ f.port }}</span>{% endif %}
+        <span class="badge meta">{{ f.module }}</span>
+      </div>
+      {% if f.description %}<p>{{ f.description }}</p>{% endif %}
+      {% if f.proof %}<div class="label">Proof of access</div><div class="proof">{{ f.proof }}</div>{% endif %}
+      {% if f.remediation %}<p><span class="label">Remediation:</span> {{ f.remediation }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>Hosts &amp; Services</h2>
+    {% for h in hosts %}
+    <div class="host">
+      <strong>{{ h.address }}</strong>
+      {% if h.hostname %}<span class="label">({{ h.hostname }})</span>{% endif %}
+      &nbsp;·&nbsp; <span class="label">{{ 'UP' if h.is_up else 'DOWN' }}</span>
+      {% if h.os_guess %}&nbsp;·&nbsp; {{ h.os_guess }}{% endif %}
+      <div class="ports">
+        {% for key,svc in h.services.items() %}
+        <span class="port">{{ svc.port }}/{{ svc.proto }}
+          {{ svc.name }}{% if svc.product %} · {{ svc.product }} {{ svc.version }}{% endif %}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section>
+    <h2>Findings (severity order)</h2>
+    {% for f in findings %}
+    {% set sev = f.severity|sevlabel %}
+    <div class="finding {{ sev }}">
+      <div class="ftitle">{{ f.title }}</div>
+      <div class="badges">
+        {% if f.exploited %}<span class="badge exploited">EXPLOITED</span>{% endif %}
+        <span class="badge {{ sev }}">{{ f.severity.label }}</span>
+        {% if f.cvss %}<span class="badge meta">CVSS {{ f.cvss }}</span>{% endif %}
+        <span class="badge meta">{{ f.confidence.label }}</span>
+        <span class="badge meta">{{ f.category }}</span>
+        {% if f.port %}<span class="badge meta">{{ f.target }}:{{ f.port }}</span>{% endif %}
+        <span class="badge meta">{{ f.module }}</span>
+      </div>
+      {% if f.description %}<p>{{ f.description }}</p>{% endif %}
+      {% if f.proof %}<div class="label">Proof of access</div><div class="proof">{{ f.proof }}</div>{% endif %}
+      {% if f.evidence %}<div class="label">Evidence</div><pre>{{ f.evidence }}</pre>{% endif %}
+      {% if f.remediation %}<p><span class="label">Remediation:</span> {{ f.remediation }}</p>{% endif %}
+      {% if f.exploit_hints %}
+        <div class="label">Exploitation / verification</div>
+        {% for hint in f.exploit_hints %}<div class="hint">▸ {{ hint }}</div>{% endfor %}
+      {% endif %}
+      {% if f.references %}
+        <p><span class="label">References:</span>
+        {% for r in f.references %}
+          {% if r.startswith('http') %}<a href="{{ r }}">{{ r }}</a>{% else %}{{ r }}{% endif %}{% if not loop.last %}, {% endif %}
+        {% endfor %}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+
+  <footer>
+    Generated by SpecterX · Automated Penetration Testing Framework ·
+    For authorised security assessment only.
+  </footer>
+</div>
+</body>
+</html>

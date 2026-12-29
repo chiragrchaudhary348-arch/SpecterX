@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specter — Assessment Report</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2430; --border:#30363d;
+    --text:#e6edf3; --muted:#8b949e;
+    --critical:#ff4d4f; --high:#ff7a45; --medium:#faad14; --low:#40a9ff; --info:#8b949e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 80px}
+  header{border-bottom:1px solid var(--border);padding-bottom:20px;margin-bottom:28px}
+  h1{margin:0;font-size:30px;letter-spacing:.5px}
+  h1 span{color:var(--critical)}
+  .sub{color:var(--muted);font-size:14px;margin-top:6px}
+  .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:24px 0}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+        padding:16px;text-align:center}
+  .card .n{font-size:30px;font-weight:700}
+  .card .l{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .card.critical .n{color:var(--critical)} .card.high .n{color:var(--high)}
+  .card.medium .n{color:var(--medium)} .card.low .n{color:var(--low)}
+  .card.info .n{color:var(--info)}
+  section{margin-top:36px}
+  h2{font-size:20px;border-left:3px solid var(--critical);padding-left:10px}
+  .host{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+        padding:16px 18px;margin-bottom:16px}
+  .ports{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .port{background:var(--panel2);border:1px solid var(--border);border-radius:6px;
+        padding:2px 8px;font-size:12px;font-family:ui-monospace,monospace}
+  .finding{background:var(--panel);border:1px solid var(--border);border-left-width:4px;
+           border-radius:8px;padding:14px 16px;margin-bottom:12px}
+  .finding.critical{border-left-color:var(--critical)}
+  .finding.high{border-left-color:var(--high)}
+  .finding.medium{border-left-color:var(--medium)}
+  .finding.low{border-left-color:var(--low)}
+  .finding.info{border-left-color:var(--info)}
+  .ftitle{font-weight:600;font-size:15px}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;text-transform:uppercase;
+         letter-spacing:.5px;font-weight:600}
+  .badge.critical{background:rgba(255,77,79,.15);color:var(--critical)}
+  .badge.high{background:rgba(255,122,69,.15);color:var(--high)}
+  .badge.medium{background:rgba(250,173,20,.15);color:var(--medium)}
+  .badge.low{background:rgba(64,169,255,.15);color:var(--low)}
+  .badge.info{background:rgba(139,148,158,.15);color:var(--info)}
+  .badge.meta{background:var(--panel2);color:var(--muted)}
+  .finding p{margin:6px 0;font-size:14px}
+  .finding .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  pre{background:#010409;border:1px solid var(--border);border-radius:6px;padding:10px;
+      overflow:auto;font-size:12.5px;color:#9ad1ff;margin:4px 0}
+  a{color:var(--low)}
+  .hint{font-family:ui-monospace,monospace;font-size:12.5px;color:#7ee787}
+  footer{margin-top:60px;color:var(--muted);font-size:12px;text-align:center;
+         border-top:1px solid var(--border);padding-top:20px}
+  .notice{background:rgba(250,173,20,.08);border:1px solid var(--medium);border-radius:8px;
+          padding:10px 14px;font-size:13px;color:var(--medium);margin-top:16px}
+  .exec{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center;
+        background:var(--panel);border:1px solid var(--border);border-radius:12px;
+        padding:22px;margin-top:24px}
+  .gauge{position:relative;width:170px;height:170px;margin:auto}
+  .gauge .score{position:absolute;inset:0;display:flex;flex-direction:column;
+                align-items:center;justify-content:center}
+  .gauge .score b{font-size:40px;line-height:1}
+  .gauge .score span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .sevbar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:10px 0 4px}
+  .sevbar i{display:block;height:100%}
+  .exec h3{margin:0 0 4px;font-size:16px}
+  .exploited-sec .finding{border-left-color:var(--critical);background:rgba(255,77,79,.05)}
+  .badge.exploited{background:var(--critical);color:#fff}
+  .proof{background:#001b0e;border:1px solid #1a7f4b;border-radius:6px;padding:10px;
+         color:#7ee787;font-family:ui-monospace,monospace;font-size:12.5px;white-space:pre-wrap;margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SPE<span>C</span>TER · Security Assessment Report</h1>
+    <div class="sub">Scope: 127.0.0.1 &nbsp;·&nbsp; Generated: 2026-12-28 15:38:07
+      &nbsp;·&nbsp; 7 findings across 1 host(s)</div>
+  </header>
+
+  <div class="cards">
+    
+    <div class="card critical">
+      <div class="n">3</div>
+      <div class="l">Critical</div>
+    </div>
+    
+    <div class="card high">
+      <div class="n">0</div>
+      <div class="l">High</div>
+    </div>
+    
+    <div class="card medium">
+      <div class="n">0</div>
+      <div class="l">Medium</div>
+    </div>
+    
+    <div class="card low">
+      <div class="n">1</div>
+      <div class="l">Low</div>
+    </div>
+    
+    <div class="card info">
+      <div class="n">3</div>
+      <div class="l">Info</div>
+    </div>
+    
+  </div>
+
+  
+
+  
+  
+  <div class="exec">
+    <div class="gauge">
+      <svg width="170" height="170" viewBox="0 0 170 170">
+        <circle cx="85" cy="85" r="70" fill="none" stroke="#30363d" stroke-width="14"/>
+        <circle cx="85" cy="85" r="70" fill="none" stroke="#ff4d4f" stroke-width="14"
+          stroke-linecap="round" transform="rotate(-90 85 85)"
+          stroke-dasharray="439.82259999999997"
+          stroke-dashoffset="0.0"/>
+      </svg>
+      <div class="score"><b style="color:#ff4d4f">100</b><span>Critical risk</span></div>
+    </div>
+    <div>
+      <h3>Executive summary</h3>
+      <p style="color:var(--muted);font-size:14px;margin:4px 0 10px">
+        Across 1 host(s), Specter identified <b>7</b> findings
+        — including <b style="color:var(--critical)">3 critical</b>
+        and <b style="color:var(--high)">0 high</b> severity issues.
+        <b style="color:var(--critical)">2 were actively exploited</b> with proof of access.
+      </p>
+      
+      <div class="sevbar">
+        <i style="width:42.857142857142854%;background:var(--critical)"></i>
+        <i style="width:0.0%;background:var(--high)"></i>
+        <i style="width:0.0%;background:var(--medium)"></i>
+        <i style="width:14.285714285714285%;background:var(--low)"></i>
+        <i style="width:42.857142857142854%;background:var(--info)"></i>
+      </div>
+      <div style="font-size:12px;color:var(--muted)">Severity distribution</div>
+    </div>
+  </div>
+
+  
+  <section class="exploited-sec">
+    <h2 style="border-left-color:var(--critical)">⚡ Exploitation — Proven Access</h2>
+    
+    <div class="finding critical">
+      <div class="ftitle">EXPLOITED: FTP default credentials (msfadmin/msfadmin)</div>
+      <div class="badges">
+        <span class="badge exploited">EXPLOITED</span>
+        <span class="badge critical">Critical</span>
+        <span class="badge meta">127.0.0.1:21</span>
+        <span class="badge meta">default-creds</span>
+      </div>
+      <p>The FTP service accepted well-known default credentials, granting authenticated access.</p>
+      <div class="label">Proof of access</div><div class="proof">Valid credentials: msfadmin / msfadmin</div>
+      <p><span class="label">Remediation:</span> Change default credentials; enforce a strong password policy.</p>
+    </div>
+    
+    <div class="finding critical">
+      <div class="ftitle">EXPLOITED: open root bind shell (port 1524)</div>
+      <div class="badges">
+        <span class="badge exploited">EXPLOITED</span>
+        <span class="badge critical">Critical</span>
+        <span class="badge meta">127.0.0.1:1524</span>
+        <span class="badge meta">native-exploits</span>
+      </div>
+      <p>An unauthenticated root shell on port 1524 executed our command.</p>
+      <div class="label">Proof of access</div><div class="proof">uid=0(root) gid=0(root) groups=0(root)
+Linux metasploitable 2.6.24-16-server</div>
+      <p><span class="label">Remediation:</span> The host is backdoored — rebuild it.</p>
+    </div>
+    
+  </section>
+  
+
+  <section>
+    <h2>Hosts &amp; Services</h2>
+    
+    <div class="host">
+      <strong>127.0.0.1</strong>
+      <span class="label">(localhost)</span>
+      &nbsp;·&nbsp; <span class="label">UP</span>
+      
+      <div class="ports">
+        
+        <span class="port">21/tcp
+          ftp</span>
+        
+        <span class="port">1524/tcp
+          bindshell</span>
+        
+      </div>
+    </div>
+    
+  </section>
+
+  <section>
+    <h2>Findings (severity order)</h2>
+    
+    
+    <div class="finding critical">
+      <div class="ftitle">Open root bind shell on port 1524</div>
+      <div class="badges">
+        
+        <span class="badge critical">Critical</span>
+        <span class="badge meta">CVSS 10.0</span>
+        <span class="badge meta">Confirmed</span>
+        <span class="badge meta">backdoor</span>
+        <span class="badge meta">127.0.0.1:1524</span>
+        <span class="badge meta">rservices-enum</span>
+      </div>
+      <p>Port 1524 exposes an interactive shell with no authentication — instant full system compromise.</p>
+      
+      <div class="label">Evidence</div><pre>uid=0(root) gid=0(root) groups=0(root)
+Linux metasploitable 2.6.24-16-server</pre>
+      <p><span class="label">Remediation:</span> This host is backdoored/compromised. Rebuild it.</p>
+      
+        <div class="label">Exploitation / verification</div>
+        <div class="hint">▸ nc <host> 1524</div>
+      
+      
+    </div>
+    
+    
+    <div class="finding critical">
+      <div class="ftitle">EXPLOITED: FTP default credentials (msfadmin/msfadmin)</div>
+      <div class="badges">
+        <span class="badge exploited">EXPLOITED</span>
+        <span class="badge critical">Critical</span>
+        <span class="badge meta">CVSS 9.0</span>
+        <span class="badge meta">Confirmed</span>
+        <span class="badge meta">exploit</span>
+        <span class="badge meta">127.0.0.1:21</span>
+        <span class="badge meta">default-creds</span>
+      </div>
+      <p>The FTP service accepted well-known default credentials, granting authenticated access.</p>
+      <div class="label">Proof of access</div><div class="proof">Valid credentials: msfadmin / msfadmin</div>
+      <div class="label">Evidence</div><pre>Login success: msfadmin:msfadmin</pre>
+      <p><span class="label">Remediation:</span> Change default credentials; enforce a strong password policy.</p>
+      
+      
+    </div>
+    
+    
+    <div class="finding critical">
+      <div class="ftitle">EXPLOITED: open root bind shell (port 1524)</div>
+      <div class="badges">
+        <span class="badge exploited">EXPLOITED</span>
+        <span class="badge critical">Critical</span>
+        <span class="badge meta">CVSS 10.0</span>
+        <span class="badge meta">Confirmed</span>
+        <span class="badge meta">exploit</span>
+        <span class="badge meta">127.0.0.1:1524</span>
+        <span class="badge meta">native-exploits</span>
+      </div>
+      <p>An unauthenticated root shell on port 1524 executed our command.</p>
+      <div class="label">Proof of access</div><div class="proof">uid=0(root) gid=0(root) groups=0(root)
+Linux metasploitable 2.6.24-16-server</div>
+      <div class="label">Evidence</div><pre>$ id; uname -a; hostname</pre>
+      <p><span class="label">Remediation:</span> The host is backdoored — rebuild it.</p>
+      
+      
+    </div>
+    
+    
+    <div class="finding low">
+      <div class="ftitle">FTP uses cleartext authentication</div>
+      <div class="badges">
+        
+        <span class="badge low">Low</span>
+        
+        <span class="badge meta">Confirmed</span>
+        <span class="badge meta">misconfig</span>
+        <span class="badge meta">127.0.0.1:21</span>
+        <span class="badge meta">ftp-enum</span>
+      </div>
+      <p>Credentials and data traverse the network unencrypted.</p>
+      
+      
+      <p><span class="label">Remediation:</span> Use FTPS/SFTP or restrict FTP to trusted networks.</p>
+      
+      
+    </div>
+    
+    
+    <div class="finding info">
+      <div class="ftitle">Reverse DNS: 127.0.0.1 -> localhost</div>
+      <div class="badges">
+        
+        <span class="badge info">Info</span>
+        
+        <span class="badge meta">Confirmed</span>
+        <span class="badge meta">recon</span>
+        
+        <span class="badge meta">dns-recon</span>
+      </div>
+      
+      
+      <div class="label">Evidence</div><pre>localhost</pre>
+      
+      
+      
+    </div>
+    
+    
+    <div class="finding info">
+      <div class="ftitle">Target profile</div>
+      <div class="badges">
+        
+        <span class="badge info">Info</span>
+        
+        <span class="badge meta">Confirmed</span>
+        <span class="badge meta">recon</span>
+        
+        <span class="badge meta">host-profile</span>
+      </div>
+      <p>Pre-scan target profile.</p>
+      
+      <div class="label">Evidence</div><pre>hostname=localhost</pre>
+      
+      
+      
+    </div>
+    
+    
+    <div class="finding info">
+      <div class="ftitle">2 open TCP port(s) discovered</div>
+      <div class="badges">
+        
+        <span class="badge info">Info</span>
+        
+        <span class="badge meta">Confirmed</span>
+        <span class="badge meta">recon</span>
+        
+        <span class="badge meta">port-scan</span>
+      </div>
+      <p>Open ports: 21 (ftp), 1524 (bindshell)</p>
+      
+      <div class="label">Evidence</div><pre>21, 1524</pre>
+      
+      
+      
+    </div>
+    
+  </section>
+
+  <footer>
+    Generated by Specter · Automated Penetration Testing Framework ·
+    For authorised security assessment only.
+  </footer>
+</div>
+</body>
+</html>
